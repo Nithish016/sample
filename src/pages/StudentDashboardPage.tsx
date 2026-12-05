@@ -5,7 +5,7 @@ import {
   FileText, Library, Bot, Trophy, CircleHelp, Settings, Bell, Coins, Flame,
   Heart, Star, Gift, Store, MapPin, Crown, Lock, CheckCircle2, Play, Sparkles,
   Menu, X, ChevronRight, ScrollText, Zap, Database, Network, Cpu, Code2,
-  Sigma, FlaskConical, Trees, Castle, Waves, type LucideIcon
+  Sigma, FlaskConical, Trees, type LucideIcon
 } from 'lucide-react';
 import { KINGDOMS } from '../data/pragyaData';
 import { usePragya } from '../context/PragyaContext';
@@ -30,7 +30,7 @@ const navigation: NavEntry[] = [
 
 const kingdomVisuals: Record<string, { icon: LucideIcon; position: string; tone: string }> = {
   python: { icon: Code2, position: 'python', tone: 'violet' },
-  java: { icon: CoffeeCup, position: 'java', tone: 'amber' },
+  java: { icon: Zap, position: 'java', tone: 'amber' },
   dsa: { icon: Trees, position: 'dsa', tone: 'green' },
   networks: { icon: Network, position: 'networks', tone: 'cyan' },
   os: { icon: Cpu, position: 'os', tone: 'orange' },
@@ -38,10 +38,6 @@ const kingdomVisuals: Record<string, { icon: LucideIcon; position: string; tone:
   datascience: { icon: FlaskConical, position: 'datascience', tone: 'teal' },
   algorithms: { icon: Sigma, position: 'algorithms', tone: 'gold' },
 };
-function CoffeeCup(props: React.ComponentProps<LucideIcon>) {
-  return <Zap {...props} />;
-}
-
 export const StudentDashboardPage: React.FC = () => {
   const {
     studentName, setStudentName, setStudentEmail, xp, coins, hearts, maxHearts, streakDays, level, selectedKingdomId,
