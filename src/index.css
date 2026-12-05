@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PRAGYA AI — Unified Animated 3D + Pixel-Art RPG Motion System */
+/* Animates transform and opacity only; honors prefers-reduced-motion. */
+
+@keyframes pragyaFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes pragyaCharacterIdle {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.015);
+  }
+}
+
+@keyframes pragyaPortalSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pragyaPulseGlow {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes pragyaParticleDrift {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-10px) translateX(4px);
+    opacity: 0.95;
+  }
+}
+
+.pragya-float {
+  animation: pragyaFloat 3.6s ease-in-out infinite;
+}
+
+.pragya-character-idle {
+  animation: pragyaCharacterIdle 2.8s ease-in-out infinite;
+}
+
+.pragya-portal-spin {
+  animation: pragyaPortalSpin 22s linear infinite;
+}
+
+.pragya-pulse-glow {
+  animation: pragyaPulseGlow 3.2s ease-in-out infinite;
+}
+
+.pragya-particle {
+  animation: pragyaParticleDrift 4.4s ease-in-out infinite;
+}
+
+.pragya-card-hover {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms ease-out;
+}
+
+.pragya-card-hover:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pragya-float,
+  .pragya-character-idle,
+  .pragya-portal-spin,
+  .pragya-pulse-glow,
+  .pragya-particle {
+    animation: none !important;
+  }
+  .pragya-card-hover:hover {
+    transform: none !important;
+  }
+}
