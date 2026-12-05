@@ -52,6 +52,7 @@ model GamificationProfile {
   streakDays  Int      @default(0)
   lastActive  DateTime?
   level       Int      @default(1)
+  updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions XPTransaction[]
 }
