@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export type ApiUser = { id: string; name: string; email: string; role: 'STUDENT' | 'ADMIN' };
 export type AuthResponse = { user: ApiUser; token: string };
