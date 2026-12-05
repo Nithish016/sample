@@ -1,9 +1,7 @@
 <<<<<<< HEAD
 # PRAGYA AI — Gamified Computer Science Learning Platform
 
-An AI-powered, gamified Computer Science and programming learning platform that pairs a modern dark-mode SaaS dashboard with isometric 3D fantasy learning worlds and interactive RPG quests.
-
-> **Developed by Gubba Nithish**
+An AI-powered, gamified  and programming learning platform that pairs a modern dark-mode SaaS dashboard with isometric 3D fantasy learning worlds and interactive RPG quests.
 
 ---
 
@@ -22,15 +20,11 @@ The UI, visual tokens, component system, and screen flows are built faithfully f
 - **Styling:** Tailwind CSS 3 (`@tailwindcss/forms`) + custom Arcane SaaS design tokens & keyframe motion system
 - **Routing:** React Router DOM v7
 - **Icons & Visuals:** Lucide React (`AppIcon` mapping across all 70+ UI/RPG icons) + custom vector brand mark + extracted fantasy/pixel-art assets
-
 ---
-
 ## Implemented Screens (`23` Views)
-
 ### Public & Authentication
 - **Landing Page** (`/`) — Asymmetric 12-column hero, 3D world showcase card, and curriculum highlights
 - **Login & Registration** (`/login-registration`) — Split portal with Sign In / Create Account mode tabs, password toggle, OAuth links, and animated portal preview
-
 ### Core Application Shell (`1440×1024` Layout + Responsive Drawer)
 - **Student Dashboard** (`/student-dashboard`) — Sticky HUD header (Level/XP, Coins, Hearts, Streak, Notifications), persistent 12-item sidebar, interactive 8-Kingdom map overlay, contextual right-side Kingdom panel, and bottom Player & AI Companion HUD
 - **Explore Worlds** (`/explore-worlds`) — Filterable 8-kingdom archipelago (`All`, `In Progress`, `Available`, `Locked`) with unlock progression rules
@@ -106,6 +100,4 @@ npm run build
 ## Author
 
 **Developed by Gubba Nithish**
-=======
-# sample
->>>>>>> c170fecf1b421d2628ed4b96cf1ebc197d4af04a
+
