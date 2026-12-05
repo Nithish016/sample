@@ -33,6 +33,10 @@ export const api = {
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   enroll: (id: string) => request<{ enrollment: { id: string; courseId: string } }>(`/courses/${id}/enroll`, { method: 'POST' }),
   completeLesson: (id: string) => request<{ alreadyCompleted: boolean; xpAwarded: number }>(`/lessons/${id}/complete`, { method: 'POST' }),
+  quizzes: () => request<{ quizzes: Array<{ id: string; title: string; description: string; xpReward: number; _count: { questions: number } }> }>('/quizzes'),
+  quiz: (id: string) => request<{ quiz: { id: string; title: string; description: string; xpReward: number; questions: Array<{ id: string; prompt: string; choices: string[]; order: number }> } }>(`/quizzes/${id}`),
+  submitQuiz: (id: string, answers: Record<string, number>) => request<{ score: number; total: number; xpEarned: number; review: Array<{ questionId: string; selectedAnswer: number | null; correct: boolean; correctAnswer: number; explanation: string }> }>(`/quizzes/${id}/attempts`, { method: 'POST', body: JSON.stringify({ answers }) }),
+  chat: (message: string) => request<{ reply: string }>('/ai/chat', { method: 'POST', body: JSON.stringify({ message }) }),
 };
 
 export function saveAuthSession(token: string) {
