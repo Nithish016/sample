@@ -2,6 +2,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export type ApiUser = { id: string; name: string; email: string; role: 'STUDENT' | 'ADMIN' };
 export type AuthResponse = { user: ApiUser; token: string };
+export type ApiCourse = { id: string; slug: string; title: string; kingdom: string; description: string; difficulty: string; lessons: Array<{ id: string; title: string; description: string | null; type: string; order: number; xpReward: number; videoUrl: string | null }> };
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = sessionStorage.getItem('pragya_access_token');
@@ -28,6 +29,9 @@ export const api = {
     stats: { completedLessons: number; quizAttempts: number; activeCourses: number };
   }>('/dashboard'),
   me: () => request<{ user: ApiUser }>('/auth/me'),
+  courses: () => request<{ courses: Array<{ id: string; slug: string; title: string; kingdom: string; description: string; difficulty: string; _count: { lessons: number } }> }>('/courses'),
+  course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
+  enroll: (id: string) => request<{ enrollment: { id: string; courseId: string } }>(`/courses/${id}/enroll`, { method: 'POST' }),
 };
 
 export function saveAuthSession(token: string) {
