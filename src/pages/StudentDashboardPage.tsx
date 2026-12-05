@@ -1,250 +1,192 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { AppShell } from '../components/AppShell';
-import { AppIcon } from '../components/AppIcon';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Home, Compass, BookOpen, ChartNoAxesColumnIncreasing, Brain, ClipboardList,
+  FileText, Library, Bot, Trophy, CircleHelp, Settings, Bell, Coins, Flame,
+  Heart, Star, Gift, Store, MapPin, Crown, Lock, CheckCircle2, Play, Sparkles,
+  Menu, X, ChevronRight, ScrollText, Zap, Database, Network, Cpu, Code2,
+  Sigma, FlaskConical, Trees, type LucideIcon
+} from 'lucide-react';
 import { KINGDOMS } from '../data/pragyaData';
 import { usePragya } from '../context/PragyaContext';
+import { api } from '../lib/api';
+import './student-dashboard.css';
 
+type NavEntry = { label: string; to: string; icon: LucideIcon };
+const navigation: NavEntry[] = [
+  { label: 'Dashboard', to: '/student-dashboard', icon: Home },
+  { label: 'Explore Worlds', to: '/explore-worlds', icon: Compass },
+  { label: 'My Courses', to: '/course-details', icon: BookOpen },
+  { label: 'My Progress', to: '/my-progress', icon: ChartNoAxesColumnIncreasing },
+  { label: 'Quizzes', to: '/quiz-game', icon: Brain },
+  { label: 'Question Bank', to: '/question-bank', icon: ClipboardList },
+  { label: 'Previous Papers', to: '/previous-papers', icon: FileText },
+  { label: 'Study Resources', to: '/study-resources', icon: Library },
+  { label: 'AI Companion', to: '/ai-companion', icon: Bot },
+  { label: 'Leaderboard', to: '/leaderboard', icon: Trophy },
+  { label: 'Help Desk', to: '/help-desk', icon: CircleHelp },
+  { label: 'Settings', to: '/settings', icon: Settings },
+];
+
+const kingdomVisuals: Record<string, { icon: LucideIcon; position: string; tone: string }> = {
+  python: { icon: Code2, position: 'python', tone: 'violet' },
+  java: { icon: Zap, position: 'java', tone: 'amber' },
+  dsa: { icon: Trees, position: 'dsa', tone: 'green' },
+  networks: { icon: Network, position: 'networks', tone: 'cyan' },
+  os: { icon: Cpu, position: 'os', tone: 'orange' },
+  dbms: { icon: Database, position: 'dbms', tone: 'blue' },
+  datascience: { icon: FlaskConical, position: 'datascience', tone: 'teal' },
+  algorithms: { icon: Sigma, position: 'algorithms', tone: 'gold' },
+};
 export const StudentDashboardPage: React.FC = () => {
-  const { studentName, xp, selectedKingdomId, setSelectedKingdomId } = usePragya();
-  const selectedKingdom = KINGDOMS.find((k) => k.id === selectedKingdomId) ?? KINGDOMS[0];
-  const xpRemaining = Math.max(0, 3000 - xp);
+  const {
+    studentName, setStudentName, setStudentEmail, xp, coins, hearts, maxHearts, streakDays, level, selectedKingdomId,
+    setSelectedKingdomId, unreadNotifications, clearNotifications,
+    setXp, setCoins, setHearts, setStreakDays, setLevel, setCurrentUser,
+  } = usePragya();
+  const navigate = useNavigate();
+  const [dashboardError, setDashboardError] = useState('');
+  useEffect(() => {
+    if (!sessionStorage.getItem('pragya_access_token')) {
+      navigate('/login-registration', { replace: true });
+      return;
+    }
+    let active = true;
+    api.dashboard().then((data) => {
+      if (!active) return;
+      setCurrentUser(data.user);
+      setStudentName(data.user.name.split(' ')[0]);
+      setStudentEmail(data.user.email);
+      if (data.user.gamification) {
+        setXp(data.user.gamification.xp);
+        setCoins(data.user.gamification.coins);
+        setHearts(data.user.gamification.hearts);
+        setStreakDays(data.user.gamification.streakDays);
+        setLevel(data.user.gamification.level);
+      }
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setDashboardError(error instanceof Error ? error.message : 'Could not load your dashboard.');
+      if (error instanceof Error && /token|auth/i.test(error.message)) navigate('/login-registration', { replace: true });
+    });
+    return () => { active = false; };
+  }, [navigate, setCoins, setCurrentUser, setHearts, setLevel, setStreakDays, setStudentEmail, setStudentName, setXp]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const selectedKingdom = KINGDOMS.find((item) => item.id === selectedKingdomId) ?? KINGDOMS[0];
+  const xpPercent = Math.min(100, Math.round((xp % 500) / 500 * 100));
+  const kingdomCount = useMemo(() => KINGDOMS.filter((item) => item.status !== 'locked').length, []);
 
   return (
-    <AppShell activeNav="dashboard" showWeeklyChallenge>
-      <main className="flex-1 flex flex-col min-w-0 relative">
-        <div className="flex-1 grid grid-cols-1 xl:grid-cols-[1fr_304px] gap-gutter-md p-gutter-md">
-          {/* Central 3D Fantasy World Viewport */}
-          <section
-            aria-label="3D Fantasy Learning World"
-            className="relative rounded-lg overflow-hidden border border-outline-variant bg-surface min-h-[540px] shadow-[0_16px_48px_rgba(8,13,24,0.8)]"
-          >
-            <img
-              src="/images/world_fantasy_map.jpg"
-              alt="Isometric 3D Fantasy Open-World Educational Kingdoms"
-              className="w-full h-full object-cover absolute inset-0"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/15 to-background/40" />
+    <div className="pragya-dashboard">
+      <aside className={`pd-sidebar ${menuOpen ? 'pd-sidebar-open' : ''}`}>
+        <div className="pd-brand">
+          <div className="pd-brand-mark"><BookOpen size={31} /><Sparkles size={15} /></div>
+          <div className="pd-brand-name">PRAGYA <span>AI</span></div>
+          <small>Learn • Play • Achieve</small>
+          <button className="pd-mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button>
+        </div>
+        <nav className="pd-nav" aria-label="Main navigation">
+          {navigation.map(({ label, to, icon: Icon }) => (
+            <Link key={label} to={to} onClick={() => setMenuOpen(false)} className={label === 'Dashboard' ? 'pd-nav-link active' : 'pd-nav-link'}>
+              <Icon size={18} strokeWidth={2.2} /><span>{label}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="pd-streak-card">
+          <div className="pd-trophy"><Trophy size={31} /></div>
+          <strong>You’re on a<br />{streakDays} Day Streak!</strong>
+          <span>Keep your adventure going <Flame size={13} /></span>
+        </div>
+      </aside>
 
-            {/* World Top Overlay Controls */}
-            <div className="relative z-10 flex items-center justify-between p-4 gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full bg-glass/85 backdrop-blur-md border border-outline-variant px-3.5 py-1.5">
-                <AppIcon name="public" size={16} className="text-secondary" />
-                <span className="font-label text-label-md text-text-primary">8 Educational Kingdoms · 4 Active</span>
-              </div>
-              <Link
-                to="/explore-worlds"
-                className="inline-flex items-center gap-1.5 rounded-full bg-glass/85 backdrop-blur-md border border-outline-variant px-3.5 py-1.5 text-text-primary hover:border-primary transition-colors duration-state-change"
-              >
-                <AppIcon name="open_in_full" size={16} />
-                <span className="font-label text-label-md">Expand Map</span>
-              </Link>
+      {menuOpen && <button className="pd-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+
+      <div className="pd-main">
+        <header className="pd-topbar">
+          <button className="pd-menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu /></button>
+          <div className="pd-greeting">
+            <img src="/images/avatar_student_pixel.jpg" alt="Student avatar" />
+            <div><strong>Hello, {studentName}! <span>👋</span></strong><small>Ready for a new learning adventure?</small></div>
+          </div>
+          <div className="pd-level-pill">
+            <div className="pd-level-star"><Star size={22} fill="currentColor" /><b>Lv.</b></div>
+            <div className="pd-level-copy"><strong>Lv. {level}</strong><div className="pd-progress-track"><i style={{ width: `${xpPercent}%` }} /></div></div>
+            <b className="pd-xp-count">{xp.toLocaleString()} / 3,000</b>
+          </div>
+          <div className="pd-stat-pill"><Coins size={22} /><strong>{coins.toLocaleString()}</strong><span className="pd-plus">+</span></div>
+          <div className="pd-stat-pill pd-hearts" aria-label={`${hearts} hearts`}>{Array.from({ length: maxHearts }).map((_, i) => <Heart key={i} size={19} fill={i < hearts ? 'currentColor' : 'transparent'} />)}</div>
+          <div className="pd-stat-pill pd-streak"><Flame size={22} /><strong>{streakDays} Day Streak</strong></div>
+          <div className="pd-notification-wrap">
+            <button className="pd-icon-button" aria-label="Notifications" onClick={() => { setNotificationsOpen((open) => !open); if (unreadNotifications) clearNotifications(); }}><Bell size={19} />{unreadNotifications > 0 && <i>{unreadNotifications}</i>}</button>
+            {notificationsOpen && <div className="pd-notification-pop"><strong>You're all caught up!</strong><span>Your next Python mission is ready.</span></div>}
+          </div>
+          <Link to="/settings" className="pd-icon-button" aria-label="Settings"><Settings size={20} /></Link>
+        </header>
+
+        {dashboardError && <div role="alert" className="mx-4 mt-2 rounded border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">Backend connection: {dashboardError}</div>}
+        <main className="pd-workspace">
+          <section className="pd-world" aria-label="PRAGYA AI fantasy learning world">
+            <img className="pd-world-image" src="/images/world_fantasy_map.jpg" alt="Fantasy world of floating educational kingdoms" />
+            <div className="pd-world-shade" />
+            <div className="pd-world-heading">
+              <span><Sparkles size={15} /> {KINGDOMS.length} EDUCATIONAL KINGDOMS</span>
+              <Link to="/explore-worlds">Explore World <ChevronRight size={15} /></Link>
             </div>
-
-            {/* Eight Kingdom Floating Landmarks */}
-            <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 mt-8">
+            <div className="pd-world-center"><div className="pd-portal"><span>✦</span></div><strong>PRAGYA AI</strong><small>Your Learning Adventure Awaits!</small></div>
+            <div className="pd-kingdom-layer">
               {KINGDOMS.map((kingdom) => {
-                const isSelected = kingdom.id === selectedKingdom.id;
-                const isLocked = kingdom.status === 'locked';
-
+                const visual = kingdomVisuals[kingdom.id] ?? kingdomVisuals.python;
+                const Icon = visual.icon;
+                const locked = kingdom.status === 'locked';
+                const active = kingdom.id === selectedKingdom.id;
                 return (
-                  <button
-                    key={kingdom.id}
-                    type="button"
-                    onClick={() => setSelectedKingdomId(kingdom.id)}
-                    className={
-                      isSelected
-                        ? 'text-left rounded-md bg-glass/95 backdrop-blur-md border-2 border-primary p-3 shadow-[0_0_24px_rgba(139,124,255,0.45)] transition-transform duration-state-change hover:-translate-y-0.5'
-                        : isLocked
-                        ? 'text-left rounded-md bg-surface/95 backdrop-blur-md border border-outline-variant p-3 hover:border-outline transition-transform duration-state-change hover:-translate-y-0.5'
-                        : `text-left rounded-md bg-glass/90 backdrop-blur-md border ${kingdom.borderClass} p-3 hover:border-primary transition-transform duration-state-change hover:-translate-y-0.5`
-                    }
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-label-sm ${kingdom.badgeContainerClass}`}>
-                        <AppIcon name={kingdom.icon} size={12} />
-                        <span>{isSelected ? 'Selected' : kingdom.badgeText}</span>
-                      </span>
-                      <span className={`font-mono text-mono-sm tabular-nums ${kingdom.textColorClass}`}>
-                        {isLocked ? kingdom.levelReq : `${kingdom.progress}%`}
-                      </span>
-                    </div>
-                    <p className="font-label text-label-lg text-text-primary">{kingdom.shortName}</p>
-                    {isLocked ? (
-                      <span className="font-label text-label-sm text-text-secondary block mt-1">{kingdom.unlockRequirement}</span>
-                    ) : (
-                      <div className="mt-2 h-1.5 w-full rounded-full bg-background overflow-hidden">
-                        <div className={`h-full rounded-full ${kingdom.progressBarClass}`} style={{ width: `${kingdom.progress}%` }} />
-                      </div>
-                    )}
+                  <button key={kingdom.id} type="button" onClick={() => setSelectedKingdomId(kingdom.id)} className={`pd-kingdom pd-${visual.position} pd-${visual.tone} ${active ? 'selected' : ''} ${locked ? 'locked' : ''}`} aria-pressed={active}>
+                    <span className="pd-kingdom-icon"><Icon size={23} /></span>
+                    <span className="pd-kingdom-name">{kingdom.name}</span>
+                    <span className="pd-kingdom-progress"><i style={{ width: `${kingdom.progress}%` }} /></span>
+                    <span className="pd-kingdom-percent">{locked ? <><Lock size={11} /> Locked</> : `${kingdom.progress}%`}</span>
+                    {active && <span className="pd-selected-check"><CheckCircle2 size={17} fill="currentColor" /></span>}
                   </button>
                 );
               })}
             </div>
+            <div className="pd-world-character">
+              <img src="/images/avatar_student_pixel.jpg" alt="Your adventurer" />
+              <img src="/images/companion_robot_pixel.jpg" alt="PRAGYA robot companion" />
+              <div className="pd-speech">Great progress, {studentName}!<br />Keep exploring. 🚀</div>
+            </div>
+            <div className="pd-world-footer"><span><MapPin size={14} /> {kingdomCount} kingdoms available</span><span><Sparkles size={14} /> Select a kingdom to explore</span></div>
           </section>
 
-          {/* Right-Side Contextual Kingdom Information Panel */}
-          <aside aria-label="Selected Kingdom Details" className="flex flex-col gap-gutter-md">
-            <article
-              data-component-id="card-action"
-              data-component-type="card"
-              data-component-variant="action"
-              className="rounded-lg bg-glass/90 backdrop-blur-md border border-primary/40 p-5 shadow-[0_16px_40px_rgba(8,13,24,0.75)] flex flex-col gap-4 h-full justify-between"
-            >
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src={selectedKingdom.emblemImage}
-                    alt={`${selectedKingdom.name} emblem`}
-                    className="w-14 h-14 rounded-md object-cover border border-primary/50"
-                  />
-                  <div>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-sm mb-1 ${selectedKingdom.badgeContainerClass}`}>
-                      {selectedKingdom.statusLabel}
-                    </span>
-                    <h2 className="font-headline text-title-lg text-text-primary">{selectedKingdom.name}</h2>
-                  </div>
-                </div>
-
-                <p className="font-body text-body-md text-text-secondary text-pretty">{selectedKingdom.description}</p>
-
-                {/* Progress Bar */}
-                <div className="rounded bg-surface/80 border border-outline-variant p-3.5 flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-label text-label-md text-text-secondary">Kingdom Mastery</span>
-                    <span className="font-mono text-mono-md text-primary tabular-nums">{selectedKingdom.progress}%</span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-background overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-all duration-hud-reward"
-                      style={{ width: `${selectedKingdom.progress}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between font-label text-label-sm text-text-secondary pt-1">
-                    <span>
-                      Completed: {selectedKingdom.completedMissions}/{selectedKingdom.totalMissions}
-                    </span>
-                    <span>Pending: {selectedKingdom.pendingText}</span>
-                  </div>
-                </div>
-
-                {/* Recommended Next Activity */}
-                <div className="rounded bg-surface/80 border border-outline-variant p-3.5 flex flex-col gap-2">
-                  <span className="font-label text-label-sm text-secondary">Recommended Next Activity</span>
-                  <h3 className="font-title text-title-md text-text-primary">{selectedKingdom.nextActivity}</h3>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="inline-flex items-center gap-1 font-label text-label-sm text-text-secondary">
-                      <AppIcon name="schedule" size={15} />
-                      <span>{selectedKingdom.nextDuration}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-xp-gold-container px-2.5 py-0.5 font-mono text-mono-sm text-on-xp-gold-container">
-                      {selectedKingdom.nextXp}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Primary & Secondary CTAs */}
-              <footer className="flex flex-col gap-2.5 pt-2">
-                {selectedKingdom.status === 'locked' ? (
-                  <Link
-                    to="/explore-worlds"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded bg-surface-variant border border-outline px-5 py-2.5 text-text-secondary hover:border-primary hover:text-text-primary transition-colors"
-                  >
-                    <AppIcon name="lock" size={18} />
-                    <span className="font-label text-label-lg">View Unlock Path</span>
-                  </Link>
-                ) : (
-                  <Link
-                    to="/video-learning"
-                    data-component-id="button-with-icon"
-                    data-component-type="button"
-                    data-component-variant="with-icon"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded bg-primary px-5 py-2.5 text-on-primary shadow-[0_0_20px_rgba(139,124,255,0.3)] transition-all duration-state-change hover:brightness-110"
-                  >
-                    <AppIcon name="play_arrow" size={18} />
-                    <span className="font-label text-label-lg">Continue Learning</span>
-                  </Link>
-                )}
-                <Link
-                  to="/course-details"
-                  data-component-id="button-secondary"
-                  data-component-type="button"
-                  data-component-variant="secondary"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded bg-surface/70 border border-outline px-5 py-2 text-text-primary transition-colors duration-state-change hover:border-primary"
-                >
-                  <span className="font-label text-label-lg">View Missions</span>
-                </Link>
-              </footer>
-            </article>
+          <aside className="pd-kingdom-panel">
+            <div className="pd-panel-art">
+              <div className="pd-panel-emblem">{React.createElement(kingdomVisuals[selectedKingdom.id]?.icon ?? Code2, { size: 38 })}</div>
+              <div><span className="pd-panel-kicker">{selectedKingdom.statusLabel}</span><h2>{selectedKingdom.name}</h2><p>{selectedKingdom.description}</p></div>
+            </div>
+            <div className="pd-panel-progress"><div><strong>{selectedKingdom.progress}% Complete</strong><span>{selectedKingdom.completedMissions}/{selectedKingdom.totalMissions} missions</span></div><div className="pd-panel-track"><i style={{ width: `${selectedKingdom.progress}%` }} /></div></div>
+            <div className="pd-mission-list">
+              {[selectedKingdom.nextActivity, 'Practice and revise concepts', 'Complete kingdom challenge'].map((mission, index) => <div key={mission}><CheckCircle2 size={17} className={index === 0 ? 'mission-current' : ''} /><span>{mission}</span></div>)}
+            </div>
+            <div className="pd-next-mission"><span><Zap size={15} /> NEXT MISSION</span><strong>{selectedKingdom.nextActivity}</strong><small><ScrollText size={13} /> {selectedKingdom.nextDuration} <b>•</b> {selectedKingdom.nextXp}</small></div>
+            <Link to={selectedKingdom.status === 'locked' ? '/explore-worlds' : '/video-learning'} className="pd-continue"><span>{selectedKingdom.status === 'locked' ? 'View Unlock Path' : 'Continue Learning'}</span><Play size={17} fill="currentColor" /></Link>
+            <Link to="/course-details" className="pd-view-missions">View all missions <ChevronRight size={15} /></Link>
           </aside>
-        </div>
+        </main>
 
-        {/* Bottom Game HUD */}
-        <section
-          aria-label="Player and Companion HUD"
-          className="mx-gutter-md mb-gutter-md rounded-lg bg-glass/90 backdrop-blur-md border border-outline-variant px-5 py-3 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_32px_rgba(8,13,24,0.7)]"
-        >
-          {/* Left: Pixel Student Adventurer */}
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/avatar_student_pixel.jpg"
-              alt="Pixel-art student adventurer Nithish"
-              className="w-11 h-11 rounded bg-surface object-cover border border-primary/50 pragya-character-idle"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-title text-title-md text-text-primary">{studentName}</span>
-                <span className="rounded-full bg-primary-container px-2 py-0.5 font-mono text-mono-sm text-on-primary-container">Lv 12</span>
-              </div>
-              <span className="font-label text-label-sm text-text-secondary">{xpRemaining} XP to Level 13</span>
-            </div>
+        <footer className="pd-bottom-hud">
+          <div className="pd-health"><Heart size={29} fill="currentColor" /><div><strong>{hearts * 20}/{maxHearts * 20}</strong><small>Health</small></div></div>
+          <div className="pd-bottom-xp"><div className="pd-bottom-xp-track"><i style={{ width: `${xpPercent}%` }} /></div><strong>{xp.toLocaleString()} / 3,000 XP</strong></div>
+          <div className="pd-bottom-coins"><Coins size={25} /><div><strong>{coins.toLocaleString()}</strong><small>Coins</small></div></div>
+          <Link to="/dungeon-quiz" className="pd-active-quest"><ScrollText size={27} /><div><strong>ACTIVE QUEST</strong><span>Complete 3 Python Challenges</span><small>1 / 3 completed</small></div></Link>
+          <div className="pd-shortcuts">
+            <Link to="/student-profile"><Gift size={22} /><span>Rewards</span></Link>
+            <Link to="/student-profile"><Store size={22} /><span>Shop</span></Link>
+            <Link to="/explore-worlds"><MapPin size={22} /><span>Map</span></Link>
+            <Link to="/student-profile"><Crown size={22} /><span>Profile</span></Link>
           </div>
-
-          {/* Center: Pixel Robot Companion + Speech Bubble + Active Quest */}
-          <div className="flex items-center gap-4">
-            <img
-              src="/images/companion_robot_pixel.jpg"
-              alt="PRAGYA AI pixel-art robot companion"
-              className="w-11 h-11 rounded-full bg-surface object-cover border border-secondary/60 shadow-[0_0_14px_rgba(54,214,197,0.3)] pragya-float"
-            />
-            <div className="flex flex-col gap-0.5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-secondary-container/70 border border-secondary/40 px-3 py-1">
-                <span className="font-body text-body-md text-on-secondary-container">&quot;Ready for your next coding adventure?&quot;</span>
-              </div>
-              <div className="flex items-center gap-2 pl-1">
-                <span className="font-label text-label-sm text-text-secondary">Active Quest: Complete Python Functions</span>
-                <span className="font-mono text-mono-sm text-xp-gold">+150 XP</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Shortcuts */}
-          <div className="flex items-center gap-2.5">
-            <Link
-              to="/dungeon-quiz"
-              className="inline-flex items-center gap-1.5 rounded bg-surface/80 border border-primary/40 px-3 py-2 text-text-primary hover:border-primary transition-colors duration-state-change"
-            >
-              <AppIcon name="swords" size={18} className="text-primary" />
-              <span className="font-label text-label-md">Dungeon Quiz</span>
-            </Link>
-            <Link
-              to="/student-profile"
-              className="inline-flex items-center gap-1.5 rounded bg-surface/80 border border-outline-variant px-3 py-2 text-text-primary hover:border-xp-gold transition-colors duration-state-change"
-            >
-              <AppIcon name="emoji_events" size={18} className="text-xp-gold" />
-              <span className="font-label text-label-md">Achievements</span>
-            </Link>
-            <Link
-              to="/ai-companion"
-              className="inline-flex items-center gap-1.5 rounded bg-secondary-container border border-secondary/40 px-3.5 py-2 text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change"
-            >
-              <AppIcon name="smart_toy" size={18} />
-              <span className="font-label text-label-md">AI Companion</span>
-            </Link>
-          </div>
-        </section>
-      </main>
-    </AppShell>
+        </footer>
+      </div>
+    </div>
   );
 };

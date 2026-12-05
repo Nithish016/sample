@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum LessonType {
+  ARTICLE
+  VIDEO
+  INTERACTIVE
+  STORY
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id              String             @id @default(cuid())
+  name            String
+  email           String             @unique
+  passwordHash    String
+  role            UserRole           @default(STUDENT)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  gamification    GamificationProfile?
+  enrollments     Enrollment[]
+  lessonProgress  LessonProgress[]
+  quizAttempts    QuizAttempt[]
+  storyProgress   StoryProgress[]
+  chatMessages    ChatMessage[]
+  tickets         HelpTicket[]
+}
+
+model GamificationProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  xp          Int      @default(0)
+  coins       Int      @default(100)
+  hearts      Int      @default(5)
+  maxHearts   Int      @default(5)
+  streakDays  Int      @default(0)
+  lastActive  DateTime?
+  level       Int      @default(1)
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions XPTransaction[]
+}
+
+model XPTransaction {
+  id          String   @id @default(cuid())
+  profileId   String
+  amount      Int
+  reason      String
+  createdAt   DateTime @default(now())
+  profile     GamificationProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, createdAt])
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  description String
+  kingdom     String
+  difficulty  String       @default("Beginner")
+  imageUrl    String?
+  published   Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  lessons     Lesson[]
+  enrollments Enrollment[]
+  quizzes     Quiz[]
+}
+
+model Lesson {
+  id          String       @id @default(cuid())
+  courseId    String
+  title       String
+  description String
+  type        LessonType   @default(ARTICLE)
+  content     String       @default("")
+  videoUrl    String?
+  order       Int
+  xpReward    Int          @default(50)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+  @@unique([courseId, order])
+}
+
+model Enrollment {
+  id          String   @id @default(cuid())
+  userId      String
+  courseId    String
+  enrolledAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  completedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  @@unique([userId, lessonId])
+}
+
+model Quiz {
+  id          String     @id @default(cuid())
+  courseId    String?
+  title       String
+  description String     @default("")
+  xpReward    Int        @default(100)
+  course      Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  questions   Question[]
+  attempts    QuizAttempt[]
+}
+
+model Question {
+  id            String   @id @default(cuid())
+  quizId        String
+  prompt        String
+  choices       String[]
+  correctAnswer Int
+  explanation   String   @default("")
+  order         Int
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  @@unique([quizId, order])
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  quizId      String
+  score       Int
+  total       Int
+  xpEarned    Int      @default(0)
+  answers     Json
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model StoryProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  storySlug     String
+  currentChapter Int     @default(1)
+  completed     Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, storySlug])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model StudyResource {
+  id          String   @id @default(cuid())
+  title       String
+  description String  @default("")
+  subject     String
+  fileUrl     String
+  fileType    String  @default("PDF")
+  createdAt   DateTime @default(now())
+}
+
+model HelpTicket {
+  id        String       @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

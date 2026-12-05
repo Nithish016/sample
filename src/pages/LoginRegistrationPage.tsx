@@ -2,27 +2,41 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppIcon, PragyaLogoMark } from '../components/AppIcon';
 import { usePragya } from '../context/PragyaContext';
+import { api, saveAuthSession } from '../lib/api';
 
 export const LoginRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { setStudentName, setStudentEmail } = usePragya();
+  const { setStudentName, setStudentEmail, setCurrentUser } = usePragya();
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('nithish@pragya.edu');
-  const [password, setPassword] = useState('pragya-quest-2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [portalSpeech, setPortalSpeech] = useState('"Portal synchronized! Ready to continue your coding quest?"');
 
   const isReg = mode === 'register';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isReg && name.trim()) {
-      setStudentName(name.trim().split(' ')[0]);
+    setSubmitting(true);
+    setError('');
+    try {
+      const result = isReg
+        ? await api.register({ name: name.trim(), email: email.trim(), password })
+        : await api.login({ email: email.trim(), password });
+      saveAuthSession(result.token);
+      setCurrentUser(result.user);
+      setStudentName(result.user.name.split(' ')[0]);
+      setStudentEmail(result.user.email);
+      setPortalSpeech('"Portal activated! Warping to Student Dashboard..."');
+      navigate('/student-dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to authenticate. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    if (email.trim()) setStudentEmail(email.trim());
-    setPortalSpeech('"Portal activated! Warping to Student Dashboard..."');
-    setTimeout(() => navigate('/student-dashboard'), 350);
   };
 
   return (
@@ -80,7 +94,8 @@ export const LoginRegistrationPage: React.FC = () => {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nithish Kumar"
+                  placeholder="Your full name"
+                  required
                   className="w-full rounded bg-background border border-outline px-3.5 py-2.5 font-body text-body-md text-text-primary placeholder:text-text-secondary/60 focus:border-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 />
               </label>
@@ -114,6 +129,7 @@ export const LoginRegistrationPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
+                  minLength={8}
                   className="w-full rounded bg-background border border-outline pl-3.5 pr-11 py-2.5 font-body text-body-md text-text-primary placeholder:text-text-secondary/60 focus:border-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   required
                 />
@@ -137,12 +153,15 @@ export const LoginRegistrationPage: React.FC = () => {
               <span className="font-label text-label-md text-text-secondary">Remember me on this device</span>
             </label>
 
+            {error && <p role="alert" className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
+
             <button
               type="submit"
+              disabled={submitting}
               className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded bg-primary px-5 py-3 font-label text-label-lg text-on-primary shadow-[0_0_24px_rgba(139,124,255,0.38)] hover:brightness-110 transition-all"
             >
               <AppIcon name="bolt" size={18} />
-              <span>{isReg ? 'Create Account & Enter Universe' : 'Activate Portal & Sign In'}</span>
+              <span>{submitting ? 'Connecting to PRAGYA AI...' : isReg ? 'Create Account & Enter Universe' : 'Activate Portal & Sign In'}</span>
             </button>
           </form>
 
