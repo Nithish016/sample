@@ -32,6 +32,7 @@ export const api = {
   courses: () => request<{ courses: Array<{ id: string; slug: string; title: string; kingdom: string; description: string; difficulty: string; _count: { lessons: number } }> }>('/courses'),
   course: (id: string) => request<{ course: ApiCourse }>(`/courses/${id}`),
   enroll: (id: string) => request<{ enrollment: { id: string; courseId: string } }>(`/courses/${id}/enroll`, { method: 'POST' }),
+  completeLesson: (id: string) => request<{ alreadyCompleted: boolean; xpAwarded: number }>(`/lessons/${id}/complete`, { method: 'POST' }),
 };
 
 export function saveAuthSession(token: string) {
