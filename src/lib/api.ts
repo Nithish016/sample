@@ -24,7 +24,7 @@ export const api = {
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(input) }),
   dashboard: () => request<{
-    user: { id: string; name: string; email: string; gamification: { xp: number; coins: number; hearts: number; maxHearts: number; streakDays: number; level: number } | null };
+    user: ApiUser & { gamification: { xp: number; coins: number; hearts: number; maxHearts: number; streakDays: number; level: number } | null };
     stats: { completedLessons: number; quizAttempts: number; activeCourses: number };
   }>('/dashboard'),
   me: () => request<{ user: ApiUser }>('/auth/me'),
