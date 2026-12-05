@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Home, Compass, BookOpen, ChartNoAxesColumnIncreasing, Brain, ClipboardList,
   FileText, Library, Bot, Trophy, CircleHelp, Settings, Bell, Coins, Flame,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { KINGDOMS } from '../data/pragyaData';
 import { usePragya } from '../context/PragyaContext';
+import { api } from '../lib/api';
 import './student-dashboard.css';
 
 type NavEntry = { label: string; to: string; icon: LucideIcon };
@@ -43,13 +44,41 @@ function CoffeeCup(props: React.ComponentProps<LucideIcon>) {
 
 export const StudentDashboardPage: React.FC = () => {
   const {
-    studentName, xp, coins, hearts, maxHearts, streakDays, selectedKingdomId,
+    studentName, setStudentName, setStudentEmail, xp, coins, hearts, maxHearts, streakDays, level, selectedKingdomId,
     setSelectedKingdomId, unreadNotifications, clearNotifications,
+    setXp, setCoins, setHearts, setStreakDays, setLevel, setCurrentUser,
   } = usePragya();
+  const navigate = useNavigate();
+  const [dashboardError, setDashboardError] = useState('');
+  useEffect(() => {
+    if (!sessionStorage.getItem('pragya_access_token')) {
+      navigate('/login-registration', { replace: true });
+      return;
+    }
+    let active = true;
+    api.dashboard().then((data) => {
+      if (!active) return;
+      setCurrentUser(data.user);
+      setStudentName(data.user.name.split(' ')[0]);
+      setStudentEmail(data.user.email);
+      if (data.user.gamification) {
+        setXp(data.user.gamification.xp);
+        setCoins(data.user.gamification.coins);
+        setHearts(data.user.gamification.hearts);
+        setStreakDays(data.user.gamification.streakDays);
+        setLevel(data.user.gamification.level);
+      }
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setDashboardError(error instanceof Error ? error.message : 'Could not load your dashboard.');
+      if (error instanceof Error && /token|auth/i.test(error.message)) navigate('/login-registration', { replace: true });
+    });
+    return () => { active = false; };
+  }, [navigate, setCoins, setCurrentUser, setHearts, setLevel, setStreakDays, setStudentEmail, setStudentName, setXp]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const selectedKingdom = KINGDOMS.find((item) => item.id === selectedKingdomId) ?? KINGDOMS[0];
-  const xpPercent = Math.min(100, Math.round((xp / 3000) * 100));
+  const xpPercent = Math.min(100, Math.round((xp % 500) / 500 * 100));
   const kingdomCount = useMemo(() => KINGDOMS.filter((item) => item.status !== 'locked').length, []);
 
   return (
@@ -86,7 +115,7 @@ export const StudentDashboardPage: React.FC = () => {
           </div>
           <div className="pd-level-pill">
             <div className="pd-level-star"><Star size={22} fill="currentColor" /><b>Lv.</b></div>
-            <div className="pd-level-copy"><strong>Lv. 12</strong><div className="pd-progress-track"><i style={{ width: `${xpPercent}%` }} /></div></div>
+            <div className="pd-level-copy"><strong>Lv. {level}</strong><div className="pd-progress-track"><i style={{ width: `${xpPercent}%` }} /></div></div>
             <b className="pd-xp-count">{xp.toLocaleString()} / 3,000</b>
           </div>
           <div className="pd-stat-pill"><Coins size={22} /><strong>{coins.toLocaleString()}</strong><span className="pd-plus">+</span></div>
@@ -99,6 +128,7 @@ export const StudentDashboardPage: React.FC = () => {
           <Link to="/settings" className="pd-icon-button" aria-label="Settings"><Settings size={20} /></Link>
         </header>
 
+        {dashboardError && <div role="alert" className="mx-4 mt-2 rounded border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">Backend connection: {dashboardError}</div>}
         <main className="pd-workspace">
           <section className="pd-world" aria-label="PRAGYA AI fantasy learning world">
             <img className="pd-world-image" src="/images/world_fantasy_map.jpg" alt="Fantasy world of floating educational kingdoms" />
