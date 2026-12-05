@@ -37,6 +37,7 @@ export const api = {
   quiz: (id: string) => request<{ quiz: { id: string; title: string; description: string; xpReward: number; questions: Array<{ id: string; prompt: string; choices: string[]; order: number }> } }>(`/quizzes/${id}`),
   submitQuiz: (id: string, answers: Record<string, number>) => request<{ score: number; total: number; xpEarned: number; review: Array<{ questionId: string; selectedAnswer: number | null; correct: boolean; correctAnswer: number; explanation: string }> }>(`/quizzes/${id}/attempts`, { method: 'POST', body: JSON.stringify({ answers }) }),
   chat: (message: string) => request<{ reply: string }>('/ai/chat', { method: 'POST', body: JSON.stringify({ message }) }),
+  leaderboard: () => request<{ leaderboard: Array<{ rank: number; xp: number; level: number; user: { id: string; name: string } }> }>('/leaderboard'),
 };
 
 export function saveAuthSession(token: string) {
