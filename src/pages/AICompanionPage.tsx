@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { AppIcon } from '../components/AppIcon';
+import { api } from '../lib/api';
 
 interface ChatMsg {
   id: string;
@@ -29,27 +30,29 @@ const INITIAL_MESSAGES: ChatMsg[] = [
 ];
 
 export const AICompanionPage: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMsg[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const [prompt, setPrompt] = useState('');
   const [likedIds, setLikedIds] = useState<Record<string, 'up' | 'down'>>({});
 
-  const sendPrompt = (text: string) => {
+  const sendPrompt = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || sending) return;
     const userMsg: ChatMsg = { id: `u-${Date.now()}`, sender: 'user', text: trimmed };
-    const replyText = trimmed.toLowerCase().includes('quiz')
-      ? 'Generated a 5-question Python Closures & Scope quiz! Question 1: What scope does nonlocal bind to? (Hint: Nearest enclosing def, excluding global).'
-      : trimmed.toLowerCase().includes('weak')
-      ? 'Based on your recent quizzes, focusing 15 minutes on SQL Outer Joins (62%) and AVL Rotations (58%) will yield +240 XP fastest.'
-      : `Grounded Answer: "${trimmed}" links directly to Lexical Scoping in Python Closures Guide (Page 4). Remember each outer invocation allocates a fresh closure cell.`;
-    const aiMsg: ChatMsg = {
-      id: `a-${Date.now() + 1}`,
-      sender: 'ai',
-      text: replyText,
-      source: 'Source: Python Closures Guide · Grounded Memory',
-    };
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setPrompt('');
+    setSending(true);
+    setError('');
+    try {
+      const result = await api.chat(trimmed);
+      const aiMsg: ChatMsg = { id: `a-${Date.now()}`, sender: 'ai', text: result.reply };
+      setMessages((prev) => [...prev, aiMsg]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The AI Mentor could not respond.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -78,6 +81,7 @@ export const AICompanionPage: React.FC = () => {
 
           {/* Messages */}
           <div className="flex-1 p-6 flex flex-col gap-5 overflow-y-auto max-h-[540px]">
+            {messages.length === 0 && <p className="text-text-secondary">Ask PRAGYA AI a question about programming, courses, or a concept you are learning.</p>}
             {messages.map((msg) =>
               msg.sender === 'user' ? (
                 <div key={msg.id} className="flex items-start justify-end gap-3">
@@ -127,25 +131,26 @@ export const AICompanionPage: React.FC = () => {
             )}
           </div>
 
+          {error && <p role="alert" className="mx-4 text-sm text-error">{error}</p>}
           {/* Composer */}
           <form
             className="p-4 border-t border-outline-variant bg-surface/80 flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              sendPrompt(prompt);
+              void sendPrompt(prompt);
             }}
           >
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => sendPrompt('Generate 5-question quiz')}
+                onClick={() => void sendPrompt('Help me create a short practice quiz on the topic I am studying.')}
                 className="rounded-full bg-background border border-outline-variant px-3 py-1 font-label text-label-sm text-text-secondary hover:border-secondary hover:text-text-primary"
               >
                 Generate 5-question quiz
               </button>
               <button
                 type="button"
-                onClick={() => sendPrompt('Show weak-topic insights')}
+                onClick={() => void sendPrompt('How can I identify and improve my weak topics?')}
                 className="rounded-full bg-background border border-outline-variant px-3 py-1 font-label text-label-sm text-text-secondary hover:border-secondary hover:text-text-primary"
               >
                 Show weak-topic insights
@@ -168,9 +173,10 @@ export const AICompanionPage: React.FC = () => {
               />
               <button
                 type="submit"
-                className="h-11 rounded bg-primary px-5 font-label text-label-lg text-on-primary hover:brightness-110"
+                disabled={sending}
+                className="h-11 rounded bg-primary px-5 font-label text-label-lg text-on-primary hover:brightness-110 disabled:opacity-60"
               >
-                Send
+                {sending ? 'Thinking…' : 'Send'}
               </button>
             </div>
           </form>
