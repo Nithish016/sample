@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PRAGYA AI — Gamified Computer Science Learning Platform
 
 An AI-powered, gamified Computer Science and programming learning platform that pairs a modern dark-mode SaaS dashboard with isometric 3D fantasy learning worlds and interactive RPG quests.
@@ -105,3 +106,6 @@ npm run build
 ## Author
 
 **Developed by Gubba Nithish**
+=======
+# sample
+>>>>>>> c170fecf1b421d2628ed4b96cf1ebc197d4af04a
