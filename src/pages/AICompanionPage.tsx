@@ -10,25 +10,6 @@ interface ChatMsg {
   source?: string;
 }
 
-const INITIAL_MESSAGES: ChatMsg[] = [
-  {
-    id: 'm1',
-    sender: 'ai',
-    text: "Welcome back, Nithish! I noticed you're on Mission 13 (Python Closures). Would you like a step-by-step trace, a grounded answer from your PDF notes, or a 3-question mini-quiz?",
-  },
-  {
-    id: 'm2',
-    sender: 'user',
-    text: 'Explain why we need the nonlocal keyword inside a closure counter.',
-  },
-  {
-    id: 'm3',
-    sender: 'ai',
-    text: "In Python, assigning count += 1 inside an inner function creates a new local variable unless you declare nonlocal count, which tells Python to mutate the enclosing scope's binding.",
-    source: 'Source: Python Closures Guide · Page 4',
-  },
-];
-
 export const AICompanionPage: React.FC = () => {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [sending, setSending] = useState(false);
